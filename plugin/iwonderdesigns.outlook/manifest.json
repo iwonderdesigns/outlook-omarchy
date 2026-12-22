@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "iwonderdesigns.outlook",
+  "name": "Outlook Omarchy",
+  "version": "1.0.0",
+  "author": "iwonderdesigns",
+  "description": "Shows upcoming meetings and recent mail from Outlook Omarchy",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Outlook",
+    "description": "Open Outlook, check the next hour and read recent mail",
+    "category": "Productivity",
+    "allowMultiple": false,
+    "defaultSection": "tray"
+  }
+}

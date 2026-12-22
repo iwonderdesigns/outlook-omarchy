@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+"$root/bin/build"
+work="$(mktemp -d)"
+trap 'rm -rf -- "$work"' EXIT
+cmake --install "$root/build" --prefix "$work/payload"
+omarchy plugin validate "$work/payload/share/outlook-omarchy/plugins/iwonderdesigns.outlook"
+cp "$root/install.sh" "$root/LICENSE" "$work/"
+uname -m > "$work/arch"
+cat > "$work/installer" <<'BOOT'
+#!/usr/bin/env bash
+set -euo pipefail
+work="$(mktemp -d)"
+trap 'rm -rf -- "$work"' EXIT
+sed '1,/^__OUTLOOK_PAYLOAD__$/d' "$0" | base64 --decode | tar -xz -C "$work"
+if [[ $(uname -m) != "$(<"$work/arch")" ]]; then
+  echo "This installer requires $(<"$work/arch")." >&2
+  exit 1
+fi
+bash "$work/install.sh" "$@"
+exit 0
+__OUTLOOK_PAYLOAD__
+BOOT
+tar -czf - -C "$work" arch install.sh LICENSE payload | base64 >> "$work/installer"
+artifact="$root/build/outlook-omarchy-$(uname -m).run"
+install -m755 "$work/installer" "$artifact"
+echo "Created $artifact"

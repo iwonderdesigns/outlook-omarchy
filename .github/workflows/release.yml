@@ -1,0 +1,55 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/test.yml
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: omarchy-installer
+
+      - name: Verify installer
+        run: sha256sum --check SHA256SUMS
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cat > notes.md <<EOF
+          ## Install or update on Omarchy (x86_64)
+
+          Quit Outlook Omarchy first. Run this in a terminal as your regular desktop user.
+          It installs the client and the themed tray widget. Omarchy may prompt for missing Qt packages.
+
+          \`\`\`bash
+          (
+            set -e
+            work=\$(mktemp -d)
+            trap 'rm -rf -- "\$work"' EXIT
+            cd "\$work"
+            url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
+            curl -fsSLO "\$url/outlook-omarchy-x86_64.run"
+            curl -fsSLO "\$url/SHA256SUMS"
+            sha256sum --check SHA256SUMS
+            bash outlook-omarchy-x86_64.run
+          )
+          \`\`\`
+
+          Launch **Outlook Omarchy** from the app launcher or right-click the envelope.
+          EOF
+          gh release create "$GITHUB_REF_NAME" outlook-omarchy-x86_64.run SHA256SUMS \
+            --verify-tag --title "Outlook Omarchy $GITHUB_REF_NAME" --generate-notes --notes-file notes.md

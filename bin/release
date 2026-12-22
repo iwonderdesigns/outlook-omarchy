@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+fail() { echo "$*" >&2; exit 1; }
+version=$(awk '$1 == "project(outlook-omarchy" && $2 == "VERSION" { print $3 }' CMakeLists.txt)
+number='(0|[1-9][0-9]*)'
+[[ $version =~ ^$number\.$number\.$number$ ]] || fail 'Expected a major.minor.patch project version in CMakeLists.txt'
+tag="v$version"
+
+case "${1:-}" in
+  --check-tag)
+    [[ $# == 2 && $2 == "$tag" ]] || fail "Expected tag $tag for this checkout"
+    exit 0 ;;
+  --dry-run) [[ $# == 1 ]] || exit 2 ;;
+  '') [[ $# == 0 ]] || exit 2 ;;
+  *) fail 'Usage: bin/release [--dry-run | --check-tag TAG]' ;;
+esac
+
+commit=$(git rev-parse --verify --quiet HEAD) || fail 'Create the first commit before releasing.'
+[[ -z $(git status --porcelain) ]] || fail 'Commit or set aside all changes before releasing.'
+if git show-ref --verify --quiet "refs/tags/$tag"; then
+  fail "Tag $tag already exists locally. Check the release or bump the CMake version."
+fi
+branch=$(git symbolic-ref --quiet --short HEAD) || fail 'Check out the branch to release.'
+refs=$(git ls-remote --refs origin "refs/heads/$branch" "refs/tags/$tag") || fail 'Cannot read origin.'
+if grep -Fq $'\t'"refs/tags/$tag" <<<"$refs"; then
+  fail "Tag $tag already exists on origin."
+fi
+grep -Fxq "$commit"$'\t'"refs/heads/$branch" <<<"$refs" || fail "Push $branch and make sure its tip matches origin before releasing."
+echo "Release $tag from $branch at $commit"
+if [[ ${1:-} == --dry-run ]]; then
+  echo 'Dry run complete. No tags created or pushed.'
+  exit 0
+fi
+git tag -a "$tag" "$commit" -m "Outlook Omarchy $tag"
+git push origin "refs/tags/$tag"
+echo "Pushed $tag. Follow the release build in GitHub Actions."

@@ -1,0 +1,54 @@
+name: Test and package
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install Arch build and test dependencies
+        run: pacman -Syu --noconfirm --needed git base-devel cmake dbus nodejs qt6-webengine qt6-svg jq desktop-file-utils
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check the release version
+        if: github.ref_type == 'tag'
+        run: bin/release --check-tag "$GITHUB_REF_NAME"
+
+      - name: Set up a regular user and locale
+        run: |
+          useradd -m tester
+          chown -R tester .
+          sed -i 's/^#en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
+          locale-gen
+
+      - name: Test and package on Arch
+        run: |
+          su tester -c 'LANG=en_US.UTF-8 dbus-run-session -- bin/test'
+          su tester -c tests/release.sh
+          su tester -c 'PATH="$PWD/tests/ci:$PATH" tests/installer.sh'
+          desktop-file-validate share/outlook-omarchy.desktop
+          cd build
+          sha256sum outlook-omarchy-x86_64.run > SHA256SUMS
+
+      - uses: actions/upload-artifact@v7
+        if: github.ref_type == 'tag'
+        with:
+          name: omarchy-installer
+          path: |
+            build/outlook-omarchy-x86_64.run
+            build/SHA256SUMS
+          if-no-files-found: error

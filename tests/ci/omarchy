@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Plain Arch CI has no Omarchy shell. Check the bundled widget's contract
+# here. Real installations always run Omarchy's full validator.
+set -euo pipefail
+[[ $# == 3 && $1 == plugin && $2 == validate ]]
+cd "$3"
+jq -e '.schemaVersion == 1 and .id == "iwonderdesigns.outlook" and
+  (.kinds | index("bar-widget") != null) and
+  .entryPoints.barWidget == "BarWidget.qml"' manifest.json >/dev/null
+for file in BarWidget.qml OutlookCard.qml Snapshot.js i18n/en.json; do
+  [[ -s $file ]]
+done
+jq -e 'type == "object"' i18n/en.json >/dev/null

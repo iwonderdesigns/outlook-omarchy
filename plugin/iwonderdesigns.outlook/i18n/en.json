@@ -1,0 +1,21 @@
+{
+  "open": "Open Outlook",
+  "compose": "New email",
+  "refresh": "Refresh",
+  "next": "Next hour",
+  "recent": "Recent mail",
+  "calendar": "Open calendar",
+  "inbox": "Open inbox",
+  "emptyCalendar": "No upcoming meetings found",
+  "emptyMail": "No recent mail found",
+  "alerts": "Alerts only",
+  "hide": "Hide window",
+  "quit": "Quit Outlook",
+  "connect": "Connect Graph",
+  "disconnect": "Disconnect",
+  "cancel": "Cancel sign-in",
+  "launch": "Start Outlook to see mail and meetings.",
+  "loading": "Connecting to Outlook…",
+  "unavailable": "Could not read Outlook data.",
+  "retry": "Retry"
+}
