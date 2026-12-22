@@ -74,7 +74,7 @@ QDateTime TrayData::reminderStart(const QString &clock, const QDateTime &now)
         time = QTime::fromString(clock, "H:mm");
     if (!time.isValid())
         return {};
-    QDateTime start(now.date(), time, now.timeZone());
+    QDateTime start(now.date(), time, now.timeRepresentation());
     return start < now ? start.addDays(1) : start;
 }
 
