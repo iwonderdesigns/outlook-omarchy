@@ -7,6 +7,7 @@
 #include <QDesktopServices>
 #include <QMessageBox>
 #include <QPointer>
+#include <QProcess>
 #include <QShortcut>
 #include <QWebEngineNavigationRequest>
 #include <QWebEngineNewWindowRequest>
@@ -264,6 +265,11 @@ int main(int argc, char **argv)
     Client client(pushOption.value_or(true));
     if (!bus.registerObject("/Outlook", &client, QDBusConnection::ExportAllSlots))
         return 1;
+#ifdef OMARCHY_PACKAGE
+    const auto helper = app.applicationDirPath() + "/../share/outlook-omarchy/setup-widget";
+    if (!QProcess::startDetached(helper, {}))
+        qWarning() << "Could not start Outlook widget setup";
+#endif
     client.Open(args);
     return app.exec();
 }

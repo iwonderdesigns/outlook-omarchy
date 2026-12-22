@@ -41,6 +41,25 @@ omarchy-shell shell reloadPlugins
 omarchy bar put iwonderdesigns.outlook --section tray
 ```
 
+## System package
+
+The Omarchy package is being proposed for inclusion. Until it appears in
+your channel, use the GitHub release above. Avoid mixing the standalone
+and system installs because `~/.local/bin/outlook-omarchy` can take
+precedence over `/usr/bin/outlook-omarchy`.
+
+The system build uses `-DOMARCHY_PACKAGE=ON`. Launch the client from your
+Omarchy session to set up the tray widget for your account. The client
+refreshes an unchanged widget on the first launch after a widget update.
+It leaves local customizations, removed widgets and bar placement alone.
+A failed shell connection is retried on the next client start.
+
+Removing the system package leaves your profile and per-user files in
+place. To remove the widget, run `omarchy plugin remove iwonderdesigns.outlook`.
+To restore it after removal, delete the file
+`${XDG_STATE_HOME:-$HOME/.local/state}/outlook-omarchy/widget` and
+restart the packaged client.
+
 ## Build and test
 
 `bin/setup-omarchy` remains an alias for `./install.sh`. With the build

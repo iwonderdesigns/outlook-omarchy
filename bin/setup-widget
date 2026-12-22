@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Invoked by the packaged client after claiming the session bus name.
+set -euo pipefail
+(( EUID != 0 )) || exit 0
+command -v omarchy >/dev/null && command -v omarchy-shell >/dev/null || exit 0
+
+id=iwonderdesigns.outlook
+bundle="$(dirname "$0")/plugins/$id"
+plugins="$HOME/.config/omarchy/plugins"
+dest="$plugins/$id"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/outlook-omarchy"
+mkdir -p "$state"
+exec 9>"$state/widget.lock"
+flock -n 9 || exit 0
+
+# Hash relative paths and contents. Never follow links in a user's copy.
+fingerprint() (
+  cd "$1"
+  find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum
+)
+
+previous=""
+if [[ -f "$state/widget" ]]; then
+  previous=$(<"$state/widget")
+fi
+current=$(fingerprint "$bundle")
+[[ "$current" != "$previous" ]] || exit 0
+
+if [[ -L "$dest" ]]; then
+  exit 0
+elif [[ -d "$dest" ]]; then
+  [[ -z $(find "$dest" ! -type f ! -type d -print -quit) ]] || exit 0
+  installed=$(fingerprint "$dest")
+  if [[ "$installed" != "$current" && "$installed" != "$previous" ]]; then
+    echo "Outlook Omarchy: preserving customized widget in $dest" >&2
+    exit 0
+  fi
+elif [[ -n "$previous" || -e "$dest" ]]; then
+  # The user removed the widget or owns a different file here.
+  exit 0
+fi
+
+omarchy plugin validate "$bundle"
+if [[ ${installed:-} != "$current" ]]; then
+  mkdir -p "$plugins"
+  stage=$(mktemp -d "$plugins/.outlook.XXXXXXXX")
+  trap 'rm -rf -- "$stage"' EXIT
+  cp -R "$bundle" "$stage/new"
+  if [[ -d "$dest" ]]; then
+    mv -T --exchange "$stage/new" "$dest"
+  else
+    mv -T "$stage/new" "$dest"
+  fi
+fi
+omarchy-shell shell reloadPlugins
+if [[ -z "$previous" ]]; then
+  result=$(omarchy bar put "$id" --section tray)
+  [[ -n "$result" ]] || exit 1
+fi
+printf '%s\n' "$current" > "$state/widget.tmp"
+mv "$state/widget.tmp" "$state/widget"
