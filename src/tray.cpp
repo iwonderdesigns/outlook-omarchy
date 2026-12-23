@@ -70,7 +70,10 @@ bool Tray::dispatch(const QByteArray &action)
         connectAccount();
     else if (action == "disconnect" && graph) disconnectAccount();
     else if (action == "quit") QTimer::singleShot(0, qApp, &QApplication::quit);
-    else if (links.contains(action)) emit openLink(links.value(action));
+    else if (targets.contains(action)) {
+        const auto target = targets.value(action);
+        emit openItem(target.entry, target.calendar);
+    }
     else return false;
     return true;
 }
@@ -104,7 +107,8 @@ void Tray::updateCalendar(const QList<TrayEntry> &items)
     rebuild();
 }
 
-void Tray::received(const QString &title, const QString &message, const Reminder &reminder)
+void Tray::received(const QString &title, const QString &message, const Reminder &reminder,
+                    std::function<void()> click)
 {
     const auto now = QDateTime::currentDateTime();
     if (reminder.valid()) {
@@ -116,9 +120,9 @@ void Tray::received(const QString &title, const QString &message, const Reminder
                 return;
         }
         events.removeIf([&](const auto &e) { return e.time == start && e.label == title; });
-        events.append({title, start, {}});
+        events.append({title, start, {}, {}, click});
     } else {
-        mail.prepend({title + " — " + message, now, {}});
+        mail.prepend({title + " — " + message, now, {}, {}, click});
         if (mail.size() > 5)
             mail.removeLast();
     }
@@ -164,20 +168,24 @@ void Tray::rebuild()
 
     // Give the shell opaque handles, never raw URLs or executable commands.
     // Preserve handles for unchanged entries and discard obsolete ones.
-    QHash<QByteArray, QUrl> current;
-    auto rows = [&](const QList<TrayEntry> &entries, const QString &folder) {
+    QHash<QByteArray, Target> current;
+    auto rows = [&](const QList<TrayEntry> &entries, bool calendar) {
         QJsonArray result;
         for (const auto &entry : entries) {
-            auto action = folder;
-            if (!entry.link.isEmpty()) {
-                auto key = links.key(entry.link);
-                if (key.isEmpty())
-                    key = QUuid::createUuid().toByteArray(QUuid::Id128);
-                current.insert(key, entry.link);
-                action = QString::fromLatin1(key);
+            QByteArray key;
+            for (auto it = targets.cbegin(); it != targets.cend(); ++it) {
+                const auto &old = it->entry;
+                if (it->calendar == calendar && old.link == entry.link &&
+                    old.label == entry.label && old.time == entry.time && !current.contains(it.key())) {
+                    key = it.key();
+                    break;
+                }
             }
+            if (key.isEmpty())
+                key = QUuid::createUuid().toByteArray(QUuid::Id128);
+            current.insert(key, {entry, calendar});
             result.append(QJsonObject{{"label", TrayData::displayText(entry.label)},
-                                      {"action", action},
+                                      {"action", QString::fromLatin1(key)},
                                       {"time", entry.time.isValid() ? entry.time.toMSecsSinceEpoch() : 0}});
             if (result.size() == 24) break;
         }
@@ -185,10 +193,10 @@ void Tray::rebuild()
     };
     const auto graphState = graph ? (synced ? "connected" : "pending") :
         (qEnvironmentVariableIsSet("OUTLOOK_GRAPH_CLIENT_ID") ? "available" : "off");
-    QJsonObject state{{"mail", rows(inbox, "inbox")}, {"events", rows(soon, "calendar")},
+    QJsonObject state{{"mail", rows(inbox, false)}, {"events", rows(soon, true)},
                       {"graph", graphState}, {"inboxRead", synced || !sessionMail.isEmpty()},
                       {"calendarRead", synced || !sessionEvents.isEmpty()}};
-    links = std::move(current);
+    targets = std::move(current);
     auto data = QJsonDocument(state).toJson(QJsonDocument::Compact) + '\n';
     if (payload != data) {
         payload = data;

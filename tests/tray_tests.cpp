@@ -11,6 +11,7 @@ private slots:
         QVariantMap data{{"kind", "mail"}, {"items", QVariantList{row}}};
         auto entries = TrayData::snapshot(data, source);
         QCOMPARE(entries.size(), 1);
+        QCOMPARE(entries.first().itemId, "a/b+?");
         QCOMPARE(entries.first().link.toEncoded(), "https://outlook.cloud.microsoft/mail/id/a%2Fb%2B%3F");
         QVERIFY(TrayData::snapshot(data, QUrl("https://example.org")).isEmpty());
         data["kind"] = "calendar";
@@ -68,8 +69,10 @@ private slots:
         QCOMPARE(refresh.count(), 1);
         QVERIFY(!tray.dispatch("https://example.org"));
         QVERIFY(!tray.dispatch("open; quit"));
+        QSignalSpy items(&tray, &Tray::openItem);
+        int clicked = -1;
         for (int i = 0; i < 7; ++i)
-            tray.received("Alex", QString::number(i), {});
+            tray.received("Alex", QString::number(i), {}, [&, i] { clicked = i; });
         Reminder event{"12:00", {}, QDateTime::currentDateTime().addSecs(1800), {}};
         tray.received("Design review", "", event);
         tray.received("Design review", "", event);
@@ -79,19 +82,32 @@ private slots:
         QCOMPARE(messages.first().toObject()["label"].toString(), "Alex — 6");
         QCOMPARE(data["events"].toArray().size(), 1);
         QVERIFY(tray.dispatch(data["events"].toArray().first().toObject()["action"].toString().toLatin1()));
+        auto selected = items.takeFirst();
+        QVERIFY(selected.last().toBool());
+        QCOMPARE(selected.first().value<TrayEntry>().label, "Design review");
+        auto alert = messages.at(1).toObject()["action"].toString().toLatin1();
+        QVERIFY(tray.dispatch(alert));
+        selected = items.takeFirst();
+        QVERIFY(!selected.last().toBool());
+        auto entry = selected.first().value<TrayEntry>();
+        QVERIFY(entry.clickNotification);
+        entry.clickNotification();
+        QCOMPARE(clicked, 5);
+        QVERIFY(open.isEmpty());
+        QVERIFY(tray.dispatch("calendar"));
         QCOMPARE(open.takeFirst().first().toStringList(), QStringList{"calendar"});
 
         tray.clearSession();
         const QUrl link("https://outlook.cloud.microsoft/mail/id/123");
         tray.updateInbox({{"Taylor — <img src='file:///secret'>", {}, link}});
-        QSignalSpy links(&tray, &Tray::openLink);
+        QVERIFY(!tray.dispatch(alert));
         QVERIFY(!tray.snapshot().contains("outlook.cloud.microsoft"));
         QCOMPARE(tray.snapshot().count('\n'), 1);
         auto row = QJsonDocument::fromJson(tray.snapshot()).object()["mail"].toArray().first().toObject();
         auto handle = row["action"].toString().toLatin1();
         QCOMPARE(handle.size(), 32);
         QVERIFY(tray.dispatch(handle));
-        QCOMPARE(links.first().first().toUrl(), link);
+        QCOMPARE(items.first().first().value<TrayEntry>().link, link);
         tray.clearSession();
         QVERIFY(!tray.dispatch(handle));
         QVERIFY(!tray.snapshot().contains("Taylor"));

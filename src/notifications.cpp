@@ -94,7 +94,10 @@ void Notifications::deliver(Item item, bool repeated)
     const auto tag = item->web->tag();
     if (!repeated && tag != "outlook-omarchy-test" && tag != "Calendar reminder test" &&
         (reminder.valid() || tag == item->web->message()))
-        emit received(item->web->title(), item->web->message(), reminder);
+        emit received(item->web->title(), item->web->message(), reminder, [weak = std::weak_ptr(item)] {
+            if (auto alert = weak.lock(); alert && !alert->cancelled)
+                alert->click();
+        });
     const auto body = reminder.valid() ? reminder.details(QDateTime::currentDateTime()) : item->web->message();
     auto call = QDBusMessage::createMethodCall(service, path, service, "Notify");
     call << "Outlook Omarchy" << 0u << "outlook-omarchy" << item->web->title()

@@ -14,17 +14,22 @@ public:
     void updateInbox(const QList<TrayEntry> &items);
     void updateCalendar(const QList<TrayEntry> &items);
     void clearSession();
-    void received(const QString &title, const QString &message, const Reminder &reminder);
+    void received(const QString &title, const QString &message, const Reminder &reminder,
+                  std::function<void()> click = {});
 signals:
     void open(const QStringList &args);
-    void openLink(const QUrl &url);
+    void openItem(const TrayEntry &entry, bool calendar);
     void hideRequested();
     void refreshRequested();
     void changed(const QByteArray &snapshot);
 private:
     QLocalServer server;
     QByteArray payload;
-    QHash<QByteArray, QUrl> links;
+    struct Target {
+        TrayEntry entry;
+        bool calendar;
+    };
+    QHash<QByteArray, Target> targets;
     QList<TrayEntry> mail, events, sessionMail, sessionEvents;
     Graph *graph = nullptr;
     QTimer boundary;

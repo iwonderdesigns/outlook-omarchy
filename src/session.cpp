@@ -1,6 +1,8 @@
 #include "session.h"
 #include "request.h"
 #include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QWebEngineScript>
 
 Session::Session()
@@ -94,13 +96,42 @@ void Session::refresh()
         scan(calendar);
 }
 
+void Session::selectItem(const TrayEntry &entry, bool calendarItem)
+{
+    auto fallback = [this, entry] {
+        if (!entry.link.isEmpty()) {
+            emit openDetail(entry.link);
+            return;
+        }
+        emit selected();
+        if (entry.clickNotification)
+            entry.clickNotification();
+    };
+    if (!primary || !outlookOrigin(primary->url()) || script.isEmpty() ||
+        (!entry.link.isEmpty() && (entry.itemId.isEmpty() || entry.link.host() != primary->url().host()))) {
+        fallback();
+        return;
+    }
+    const QJsonObject target{{"id", entry.itemId}, {"calendar", calendarItem},
+                             {"label", entry.label}, {"start", entry.time.toMSecsSinceEpoch()}};
+    const auto args = QJsonDocument(target).toJson(QJsonDocument::Compact);
+    primary->page()->runJavaScript(script + "(" + QString::fromUtf8(args) + ")",
+        QWebEngineScript::ApplicationWorld, [self = QPointer(this), view = primary, fallback](const QVariant &result) {
+            if (!self || !view || view != self->primary || !result.isValid()) return;
+            if (result.toBool())
+                emit self->selected();
+            else
+                fallback();
+        });
+}
+
 void Session::scan(QWebEngineView *view)
 {
     const auto url = view->url();
     if (!outlookOrigin(url) || origin.host() != url.host() || script.isEmpty()) return;
     const bool background = view == calendar;
     const auto day = displayedDay;
-    view->page()->runJavaScript(script, QWebEngineScript::ApplicationWorld,
+    view->page()->runJavaScript(script + "()", QWebEngineScript::ApplicationWorld,
         [self = QPointer(this), view = QPointer(view), url, day, background](const QVariant &value) {
             if (!self || !view || !value.isValid() || view->url() != url ||
                 self->origin.host() != url.host()) return;

@@ -3,6 +3,7 @@
 #include "reminder.h"
 #include <QWebEngineNotification>
 #include <memory>
+#include <functional>
 
 class QWebEnginePage;
 
@@ -13,7 +14,8 @@ public:
     void present(std::unique_ptr<QWebEngineNotification> notification, QWebEnginePage *page);
 signals:
     void activated();
-    void received(const QString &title, const QString &message, const Reminder &reminder);
+    void received(const QString &title, const QString &message, const Reminder &reminder,
+                  std::function<void()> click);
 private slots:
     void action(uint id, const QString &key);
     void closed(uint id, uint reason);

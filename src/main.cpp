@@ -171,7 +171,9 @@ public:
                 primary->hide();
             }
         });
-        connect(&tray, &Tray::openLink, this, [this](const QUrl &link) {
+        connect(&tray, &Tray::openItem, &session, &Session::selectItem);
+        connect(&session, &Session::selected, this, [this] { Open({}); });
+        connect(&session, &Session::openDetail, this, [this](const QUrl &link) {
             if (!outlookOrigin(link))
                 return;
             auto detail = window();

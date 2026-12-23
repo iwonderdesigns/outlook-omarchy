@@ -101,7 +101,7 @@ QList<TrayEntry> TrayData::snapshot(const QVariantMap &snapshot, const QUrl &sou
         auto link = source.adjusted(QUrl::RemoveQuery | QUrl::RemoveFragment);
         const QString path = calendar ? "/calendar/item/" : "/mail/id/";
         link.setPath(path + QUrl::toPercentEncoding(id), QUrl::StrictMode);
-        items.append({title, time, link});
+        items.append({title, time, link, id});
         if (!calendar && items.size() == 5) break;
     }
     return items;

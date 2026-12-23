@@ -121,7 +121,11 @@ Record the previous handler first with `xdg-mime query default x-scheme-handler/
 Left-click the envelope to open the themed popup. Click Outlook to focus
 the window, or right-click the envelope to open it directly. The **Next hour**
 and **Recent mail** headings open the calendar and inbox. Select a row to
-open its conversation or event. Notification-only rows open their folder.
+switch to the conversation or event if Outlook has it on the page. Otherwise
+linked items open in a separate window. For notification-only rows, the app
+looks for a unique sender and subject or event title and start time. If there
+is no unique match, it forwards the original notification click while the
+alert is active. Expired alerts without a match only bring Outlook forward.
 **Hide window** keeps the session and notifications running. **Quit Outlook**
 exits the app and leaves the bar widget available to launch it again.
 

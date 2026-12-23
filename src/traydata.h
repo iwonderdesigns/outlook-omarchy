@@ -1,5 +1,6 @@
 #pragma once
 #include <QDateTime>
+#include <functional>
 #include <QJsonArray>
 #include <QUrl>
 #include <QVariantMap>
@@ -8,6 +9,8 @@ struct TrayEntry {
     QString label;
     QDateTime time;
     QUrl link;
+    QString itemId = {};
+    std::function<void()> clickNotification = {};
 };
 
 namespace TrayData {

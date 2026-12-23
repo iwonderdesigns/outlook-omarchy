@@ -10,7 +10,10 @@ public:
     Session();
     void attach(QWebEngineView *view);
     void refresh();
+    void selectItem(const TrayEntry &entry, bool calendarItem);
 signals:
+    void selected();
+    void openDetail(const QUrl &link);
     void inboxReady(const QList<TrayEntry> &entries);
     void calendarReady(const QList<TrayEntry> &entries);
     void reset();
