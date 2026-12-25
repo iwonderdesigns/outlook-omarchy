@@ -159,6 +159,7 @@ public:
     {
         connect(&session, &Session::inboxReady, &tray, &Tray::updateInbox);
         connect(&session, &Session::calendarReady, &tray, &Tray::updateCalendar);
+        connect(&session, &Session::unreadable, &tray, &Tray::setUnreadable);
         connect(&session, &Session::reset, &tray, &Tray::clearSession);
         connect(&tray, &Tray::refreshRequested, &session, &Session::refresh);
         connect(&notifications, &Notifications::received, &session, [this] {

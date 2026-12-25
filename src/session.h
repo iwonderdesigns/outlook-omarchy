@@ -16,6 +16,7 @@ signals:
     void openDetail(const QUrl &link);
     void inboxReady(const QList<TrayEntry> &entries);
     void calendarReady(const QList<TrayEntry> &entries);
+    void unreadable(bool calendar, bool state);
     void reset();
 private:
     QPointer<QWebEngineView> primary;
@@ -25,6 +26,8 @@ private:
     QUrl origin;
     QDate displayedDay;
     QList<TrayEntry> events;
+    int misses[2] = {};
+    bool recognize(bool calendar, bool readable);
     void scan(QWebEngineView *view);
     void showDay(QDate date);
     void clear();

@@ -10,6 +10,8 @@ const parsed = ctx.parse(JSON.stringify(data));
 assert.equal(parsed.mail[0].title, 'Taylor');
 assert.equal(parsed.mail[0].detail, '<img src="file:///secret">');
 assert.equal(parsed.events[0].action, 'calendar');
+assert.equal(parsed.inboxChanged, false);
+assert.equal(ctx.parse(JSON.stringify({...data, inboxChanged: true})).inboxChanged, true);
 assert.equal(ctx.parse('garbage'), null);
 assert.equal(ctx.parse('x'.repeat(65537)), null);
 for (const bad of [{action: 'quit'}, {action: 'open; exit'}, {action: 'https://example.com'},

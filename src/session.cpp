@@ -21,6 +21,7 @@ void Session::clear()
     timer.stop();
     origin.clear();
     events.clear();
+    misses[0] = misses[1] = 0;
     if (calendar) {
         calendar->deleteLater();
         calendar.clear();
@@ -125,6 +126,20 @@ void Session::selectItem(const TrayEntry &entry, bool calendarItem)
         });
 }
 
+bool Session::recognize(bool calendarView, bool readable)
+{
+    // A page can be half rendered while loading. Warn after three misses.
+    auto &count = misses[calendarView];
+    if (readable) {
+        count = 0;
+        emit unreadable(calendarView, false);
+    } else if (++count == 3) {
+        qWarning() << "Outlook layout not recognized:" << (calendarView ? "calendar" : "inbox");
+        emit unreadable(calendarView, true);
+    }
+    return readable;
+}
+
 void Session::scan(QWebEngineView *view)
 {
     const auto url = view->url();
@@ -138,9 +153,12 @@ void Session::scan(QWebEngineView *view)
             const auto snapshot = value.toMap();
             const auto kind = snapshot.value("kind").toString();
             const auto items = TrayData::snapshot(snapshot, url);
+            const bool readable = !snapshot.value("unrecognized").toBool();
             if (!background && view == self->primary && kind == "mail") {
+                if (!self->recognize(false, readable)) return;
                 emit self->inboxReady(items);
             } else if (background && view == self->calendar && kind == "calendar" && day == self->displayedDay) {
+                if (!self->recognize(true, readable)) return;
                 const auto now = QDateTime::currentDateTime();
                 self->events.removeIf([&](const auto &e) {
                     return e.time.date() == day || e.time < now;

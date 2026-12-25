@@ -19,6 +19,7 @@ function parse(line) {
     const data = JSON.parse(line)
     return {mail: entries(data.mail, "inbox", 5), events: entries(data.events, "calendar", 24),
             inboxRead: data.inboxRead === true, calendarRead: data.calendarRead === true,
+            inboxChanged: data.inboxChanged === true, calendarChanged: data.calendarChanged === true,
             graph: ["connected", "pending", "available"].includes(data.graph) ? data.graph : "off"}
   } catch (_) {
     return null

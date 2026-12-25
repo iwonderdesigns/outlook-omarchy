@@ -111,6 +111,15 @@ private slots:
         tray.clearSession();
         QVERIFY(!tray.dispatch(handle));
         QVERIFY(!tray.snapshot().contains("Taylor"));
+
+        tray.updateInbox({{"Taylor — Hello", {}, link}});
+        tray.setUnreadable(false, true);
+        data = QJsonDocument::fromJson(tray.snapshot()).object();
+        QVERIFY(data["inboxChanged"].toBool());
+        QVERIFY(!data["calendarChanged"].toBool());
+        QVERIFY(data["mail"].toArray().isEmpty());
+        tray.setUnreadable(false, false);
+        QVERIFY(!QJsonDocument::fromJson(tray.snapshot()).object()["inboxChanged"].toBool());
     }
 };
 QTEST_MAIN(TrayTests)

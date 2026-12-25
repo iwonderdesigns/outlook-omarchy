@@ -143,12 +143,16 @@ The tray uses the existing Outlook sign-in. It reads up to five conversations
 from the top of the main Inbox and opens one muted, offscreen Outlook calendar
 day view in the same Qt profile. No additional app registration is required.
 The calendar shows timed events starting in the next hour, including the next
-day when the hour crosses midnight. The extra page uses memory while Outlook
+day when the hour crosses midnight. Outlook may replace the requested day with
+your saved calendar view. With a saved work week, weekend events are missed.
+The extra page uses memory while Outlook
 is running. These reads do not access cookies or copy access tokens.
 
 The tray checks the pages every two minutes and after incoming notifications.
 Use the refresh icon to read them again. “Alerts only” means that section
 has no rendered rows and shows only notifications from this session.
+“Outlook's layout changed” means rows are on the page but the reader cannot
+understand them. The terminal also logs this, without message contents.
 
 The reader depends on Outlook’s English labels, local calendar time zone and
 rendered layout. Keep the main window on the top of the Inbox to refresh

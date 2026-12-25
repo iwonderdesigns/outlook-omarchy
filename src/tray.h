@@ -13,6 +13,7 @@ public:
     bool dispatch(const QByteArray &action);
     void updateInbox(const QList<TrayEntry> &items);
     void updateCalendar(const QList<TrayEntry> &items);
+    void setUnreadable(bool calendar, bool state);
     void clearSession();
     void received(const QString &title, const QString &message, const Reminder &reminder,
                   std::function<void()> click = {});
@@ -31,6 +32,7 @@ private:
     };
     QHash<QByteArray, Target> targets;
     QList<TrayEntry> mail, events, sessionMail, sessionEvents;
+    bool mailUnreadable = false, calendarUnreadable = false;
     Graph *graph = nullptr;
     QTimer boundary;
     void rebuild();

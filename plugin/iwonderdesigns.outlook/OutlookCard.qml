@@ -34,6 +34,7 @@ Item {
     required property string title
     required property string action
     required property bool alerts
+    required property bool changed
     required property string glyph
     width: parent.width
     spacing: Style.space(4)
@@ -45,8 +46,8 @@ Item {
     }
     Item { Layout.fillWidth: true }
     Label {
-      visible: parent.alerts
-      text: strings.t("alerts")
+      visible: parent.alerts || parent.changed
+      text: strings.t(parent.changed ? "changed" : "alerts")
       opacity: 0.65
       font.pixelSize: Style.font.caption
       Layout.rightMargin: root.pad
@@ -171,6 +172,7 @@ Item {
           glyph: "󰃭"
           action: "calendar"
           alerts: root.ready && !root.snapshot.calendarRead
+          changed: root.ready && root.snapshot.calendarChanged
         }
         Repeater {
           model: root.ready ? root.snapshot.events : []
@@ -190,6 +192,7 @@ Item {
           glyph: "󰇮"
           action: "inbox"
           alerts: root.ready && !root.snapshot.inboxRead
+          changed: root.ready && root.snapshot.inboxChanged
         }
         Repeater {
           model: root.ready ? root.snapshot.mail : []

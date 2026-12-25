@@ -84,6 +84,18 @@ void Tray::clearSession()
     events.clear();
     sessionMail.clear();
     sessionEvents.clear();
+    mailUnreadable = calendarUnreadable = false;
+    rebuild();
+}
+
+void Tray::setUnreadable(bool calendar, bool state)
+{
+    auto &flag = calendar ? calendarUnreadable : mailUnreadable;
+    if (flag == state) return;
+    flag = state;
+    // Do not present rows from the last good read as current.
+    if (state)
+        (calendar ? sessionEvents : sessionMail).clear();
     rebuild();
 }
 
@@ -195,7 +207,9 @@ void Tray::rebuild()
         (qEnvironmentVariableIsSet("OUTLOOK_GRAPH_CLIENT_ID") ? "available" : "off");
     QJsonObject state{{"mail", rows(inbox, false)}, {"events", rows(soon, true)},
                       {"graph", graphState}, {"inboxRead", synced || !sessionMail.isEmpty()},
-                      {"calendarRead", synced || !sessionEvents.isEmpty()}};
+                      {"calendarRead", synced || !sessionEvents.isEmpty()},
+                      {"inboxChanged", !synced && mailUnreadable},
+                      {"calendarChanged", !synced && calendarUnreadable}};
     targets = std::move(current);
     auto data = QJsonDocument(state).toJson(QJsonDocument::Compact) + '\n';
     if (payload != data) {
